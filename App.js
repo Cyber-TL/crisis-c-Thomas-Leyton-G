@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
-  SafeAreaView, ScrollView, View, Text, Pressable,
+  ScrollView, View, Text, Pressable,
   StatusBar, StyleSheet,
 } from 'react-native';
 const { BRAND, LEVELS } = require('./data');
@@ -20,6 +20,17 @@ export default function App() {
   const question = currentQuestion(game, LEVELS);
   const correctCount = game.history.filter((item) => item.correct).length;
 
+  function getQuestionMeta(questionId, levelNum) {
+    const levelObj = LEVELS[levelNum - 1];
+    const qIndex = levelObj ? levelObj.questions.findIndex((q) => q.id === questionId) : -1;
+    const qObj = qIndex >= 0 ? levelObj.questions[qIndex] : null;
+    return {
+      levelName: levelObj ? levelObj.name : `Nivel ${levelNum}`,
+      questionNumber: qIndex >= 0 ? qIndex + 1 : '?',
+      qObj,
+    };
+  }
+
   function handleChoose(index) {
     setGame((prev) => chooseAnswer(prev, index, LEVELS));
   }
@@ -30,7 +41,7 @@ export default function App() {
 
   const inProgress = game.phase === 'playing';
   return (
-    <SafeAreaView style={styles.safe}>
+    <View style={[styles.safe, { paddingTop: 24 }]}>
       <StatusBar barStyle="light-content" />
       <ScrollView contentContainerStyle={styles.page}>
         <View style={styles.header}>
@@ -80,8 +91,35 @@ export default function App() {
           </View>
         )}
 
+        {game.history.length > 0 && (
+          <View style={styles.historyPanel}>
+            <Text style={styles.section}>HISTORIAL PROGRESIVO</Text>
+            {game.history.map((item, idx) => {
+              const prevScore = idx === 0 ? 0 : game.history[idx - 1].scoreAfter;
+              const earnedPoints = item.scoreAfter - prevScore;
+              const { levelName, questionNumber, qObj } = getQuestionMeta(item.questionId, item.level);
+              const chosenLabel = qObj?.options?.[item.choice] ?? '';
+
+              return (
+                <View key={`${item.questionId}-${idx}`} style={styles.historyItem}>
+                  <Text style={styles.historyTitle}>
+                    Nivel {item.level} ({levelName}) · Pregunta {questionNumber} ({item.questionId})
+                  </Text>
+                  <Text style={styles.historyDetail}>
+                    Contestó: {String.fromCharCode(65 + item.choice)} — {chosenLabel}
+                  </Text>
+                  <Text style={styles.historyDetail}>
+                    Estado: {item.correct ? 'Correcta' : 'Incorrecta'} ·{' '}
+                    {earnedPoints > 0 ? `Ganó +${earnedPoints} pts` : 'No sumó puntos (0 pts)'} (Total: {item.scoreAfter})
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+        )}
+
         {(game.phase === 'won' || game.phase === 'lost') && (
-          <View style={styles.panel}>
+          <View style={[styles.panel, styles.endPanel]}>
             <Text style={styles.section}>{game.phase === 'won' ? 'MISIÓN COMPLETADA' : 'MISIÓN INTERRUMPIDA'}</Text>
             <Text style={styles.question}>{game.phase === 'won' ? 'Recuperaste el sistema.' : 'Se agotaron tus vidas.'}</Text>
             <Text style={styles.body}>Respuestas: {game.history.length}/{totalQuestions}</Text>
@@ -95,7 +133,7 @@ export default function App() {
         )}
         <Text style={styles.footer}>CÓDIGO EN CRISIS · DESAFÍO INDIVIDUAL</Text>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -111,6 +149,11 @@ const styles = StyleSheet.create({
   metricLabel: { color: '#a3b1c2', fontSize: 10, fontWeight: '700', letterSpacing: 1 },
   metricValue: { color: '#ffffff', fontWeight: '900', fontSize: 23, marginTop: 5 },
   panel: { backgroundColor: '#ffffff', borderRadius: 18, padding: 20, gap: 10 },
+  endPanel: { marginTop: 26 },
+  historyPanel: { backgroundColor: '#ffffff', borderRadius: 18, padding: 18, gap: 10, marginTop: 14 },
+  historyItem: { backgroundColor: '#f4f7fa', borderRadius: 10, padding: 10, borderWidth: 1, borderColor: '#e4eaf0', gap: 3 },
+  historyTitle: { color: '#1f2b39', fontSize: 13, fontWeight: '800' },
+  historyDetail: { color: '#344356', fontSize: 12, lineHeight: 18 },
   section: { color: BRAND.accent, letterSpacing: 1, fontWeight: '900', fontSize: 12 },
   body: { color: '#344356', fontSize: 15, lineHeight: 22 },
   progress: { color: '#627387', fontSize: 13 },
