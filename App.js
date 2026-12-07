@@ -99,11 +99,15 @@ export default function App() {
               const earnedPoints = item.scoreAfter - prevScore;
               const { levelName, questionNumber, qObj } = getQuestionMeta(item.questionId, item.level);
               const chosenLabel = qObj?.options?.[item.choice] ?? '';
+              const askedText = qObj?.text ?? '';
 
               return (
                 <View key={`${item.questionId}-${idx}`} style={styles.historyItem}>
                   <Text style={styles.historyTitle}>
                     Nivel {item.level} ({levelName}) · Pregunta {questionNumber} ({item.questionId})
+                  </Text>
+                  <Text style={styles.historyDetail}>
+                    Pregunta: {askedText}
                   </Text>
                   <Text style={styles.historyDetail}>
                     Contestó: {String.fromCharCode(65 + item.choice)} — {chosenLabel}
